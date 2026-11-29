@@ -23,10 +23,11 @@ def _build_model():
         max_new_tokens=_MAX_NEW_TOKENS,
     )
     hf_llm = HuggingFacePipeline(pipeline=hf_pipeline)
-    try:
-        return ChatHuggingFace(llm=hf_llm, model_id=MODEL_ID)
-    except TypeError:
-        return ChatHuggingFace(llm=hf_llm)
+    return ChatHuggingFace.model_construct(
+        llm=hf_llm,
+        model_id=MODEL_ID,
+        tokenizer=tokenizer,
+    )
 
 
 def consult_llm(prompt: str) -> str | None:
