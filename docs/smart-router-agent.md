@@ -17,7 +17,7 @@
 
 Route mapping is intentionally one place: no search => `direct`; search with full or partial support => `search`; search without support => `not_found`.
 
-Answers are grounded by `agent.evidence` and never invent a negative claim when notes are silent. The implementation is fully deterministic: no LLM is consulted at runtime, so the agent is stable, fast, and free-tier friendly.
+Answers are grounded by `agent.evidence` and never invent a negative claim when notes are silent. Routing and answers come from deterministic rules. Each valid request also makes one call to the declared Gemini model (`agent/llm.py`), but its reply is not used: it changes neither the route nor the answer, and a failed call is ignored.
 
 ### S-1 — Implement and verify Smart Router Agent
 

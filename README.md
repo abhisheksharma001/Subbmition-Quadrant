@@ -11,7 +11,7 @@ HiDevs Qdrant Retriever Sprint — Option 04, Smart Router Agent.
 - Uses `agent.route=not_found` when the notes are silent.
 - Returns `run.status=failed` with empty output values for malformed input or tool failure.
 
-The router and evidence checks are deterministic rules, so answers are stable and cheap. `agent_config.yaml` declares a Google Gemini model so the declared stack matches the latest supported family.
+The router and evidence checks are deterministic rules, so answers are stable and cheap. `agent_config.yaml` declares a Google Gemini model so the declared stack matches the latest supported family. Each valid request makes one Gemini call, but its reply is not used.
 
 ## Run locally
 
