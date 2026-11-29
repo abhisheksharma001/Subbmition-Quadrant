@@ -1,0 +1,91 @@
+ps_id: "qdrant-smart-router-agent"
+
+entry:
+  type: "python"
+  class: "agent.my_agent:MyAgent"
+  method: "run"
+  arguments:
+    docs.notes: "notes"
+    question.text: "text"
+
+input:
+  schema:
+    type: "object"
+    required:
+      - "notes"
+      - "text"
+    properties:
+      notes:
+        type: "string"
+      text:
+        type: "string"
+  mapping:
+    docs.notes: "notes"
+    question.text: "text"
+
+output:
+  schema:
+    type: "object"
+    required:
+      - "status"
+      - "answer"
+      - "route"
+      - "trajectory"
+    properties:
+      status:
+        type: "string"
+        enum:
+          - "ok"
+          - "error"
+      answer:
+        type: "string"
+      route:
+        type: "string"
+        enum:
+          - "search"
+          - "direct"
+          - "not_found"
+          - ""
+      trajectory:
+        type: "array"
+        items:
+          type: "object"
+          required:
+            - "name"
+          properties:
+            name:
+              type: "string"
+  mapping:
+    report.text: "$.answer"
+    agent.route: "$.route"
+    run.status: "$.status"
+  tool_trace: "$.trajectory"
+
+normalizers:
+  run.status:
+    type: "enum_map"
+    values:
+      ok: "complete"
+      error: "failed"
+
+tools:
+  - capability: "qdrant.upsert"
+    function: "agent.tools:qdrant_upsert"
+    arguments:
+      docs.notes: "text"
+  - capability: "qdrant.search"
+    function: "agent.tools:qdrant_search"
+    arguments:
+      question.text: "text"
+
+requirements:
+  frameworks: []
+  llm:
+    provider: "other"
+    model: "HuggingFaceTB/SmolLM2-135M-Instruct"
+    import: "langchain_community.chat_models"
+    call: "llm.invoke"
+  vector_store:
+    name: "qdrant"
+    import: "qdrant_client"
+    call: "qdrant_client.QdrantClient.query_points"
