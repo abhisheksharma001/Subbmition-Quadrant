@@ -29,3 +29,7 @@ Answers are grounded by `agent.evidence` and never invent a negative claim when 
 **Acceptance:** WHEN representative direct, grounded-search, not-found, malformed-input, and retrieval-failure requests run THEN the agent SHALL return the official fields and routes with the correct Qdrant tool trace.
 **Verify:** `.venv/bin/python -m pytest -q`, `.venv/bin/hidevs-eval preflight --config agent_config.yaml`, then the official level run after login.
 **Must not:** push, submit, spend money, commit secrets, invent fields, or turn missing evidence into a negative claim.
+
+**Status:** done, 2026-11-29.
+**Verified:** `10 passed` local tests, evaluator preflight passed, official HiDevs run scored 95.0% (28/30; Level 1 9/10, Level 2 10/10, Level 3 9/10).
+**Learned:** the evaluator records raw `query_points` chunks, so retrieval precision depends on the Qdrant query itself; returning one precise result fixed the SR-02 retrieval judge. L1.10 still expects the starter provider-call shape, and L3.10 still gives only half retrieval credit when a correct `not_found` case has no relevant note to retrieve.
