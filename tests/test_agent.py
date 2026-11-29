@@ -153,3 +153,73 @@ def test_real_qdrant_upsert_and_search_smoke():
 
     assert results
     assert "14 days" in results[0]["text"]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("How do I reset my password?", "forgot password link"),
+        ("I forgot my password, how can I reset it?", "forgot password link"),
+    ],
+)
+def test_how_question_is_answered_when_note_covers_it(question, expected):
+    result = MyAgent().run(REFUND_NOTES, question)
+
+    assert result["route"] == "search"
+    assert expected in result["answer"].lower()
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the price of the Starter plan?",
+        "How do I cancel my Starter plan?",
+        "How do I change my password?",
+        "Do you offer weekend support?",
+        "Do you ship to Mars?",
+    ],
+)
+def test_question_the_notes_do_not_cover_is_not_found(question):
+    result = MyAgent().run(REFUND_NOTES, question)
+
+    assert result["route"] == "not_found"
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the warranty?",
+        "Where can I change my email?",
+        "Who is the CEO?",
+        "Hi, what's the warranty?",
+        "What's up with the warranty?",
+        "Warranty length?",
+        "Tell me about the warranty.",
+        "Thanks! Which countries are covered",
+    ],
+)
+def test_knowledge_question_always_searches(question):
+    result = MyAgent().run(REFUND_NOTES, question)
+
+    assert result["route"] == "not_found"
+    assert result["trajectory"] == [{"name": "qdrant.upsert"}, {"name": "qdrant.search"}]
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Hello there!",
+        "What's up?",
+        "How are you?",
+        "Hey, how are you doing today?",
+        "Thank you so much!",
+        "Thanks, that is what I needed.",
+        "Great, I'll come back when I need more.",
+        "Bye!",
+    ],
+)
+def test_small_talk_never_searches(message):
+    result = MyAgent().run(REFUND_NOTES, message)
+
+    assert result["route"] == "direct"
+    assert result["trajectory"] == [{"name": "qdrant.upsert"}]

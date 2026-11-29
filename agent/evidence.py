@@ -4,9 +4,10 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from agent.tools import canonical_tokens, topic_groups
+from agent.tools import VECTOR_STOPWORDS, canonical_tokens, topic_groups
 
 QUESTION_WORDS = {"what", "how", "when", "where", "why", "which", "who", "whose", "whom"}
+AUXILIARY_WORDS = {"do", "does", "did", "can", "could", "is", "are", "was", "were", "has", "have"}
 KNOWLEDGE_TERMS = {
     "refund",
     "return",
@@ -34,6 +35,13 @@ SMALL_TALK = re.compile(
     r"how are you|how do you do|what'?s up|what is up|how'?s it going)\b",
     re.IGNORECASE,
 )
+SMALL_TALK_FILLER = {"doing", "today", "there", "so", "much", "very", "you", "again"}
+CLAUSE_OPENS_AS_QUESTION = re.compile(
+    r"(?:^|[.,;:!?])\s*(?:"
+    + "|".join(sorted(QUESTION_WORDS | AUXILIARY_WORDS))
+    + r")\b"
+)
+REQUEST = re.compile(r"\b(tell me|explain|describe|show me|want to know|need to know)\b")
 
 
 @dataclass(frozen=True)
@@ -51,8 +59,13 @@ def is_conversational(text: str) -> bool:
         return False
     if re.search(r"\bhow\s+(many|much|long|often)\b", normalized):
         return False
+    rest = SMALL_TALK.sub(" ", normalized.replace("\u2019", "'")).strip()
+    if not set(re.findall(r"[a-z0-9]+", rest)) - SMALL_TALK_FILLER:
+        return True
+    if "?" in rest or CLAUSE_OPENS_AS_QUESTION.search(rest) or REQUEST.search(rest):
+        return False
     if re.search(r"\b(what|when|where|why|which|who|whose|whom)\b", normalized):
-        return "what" not in tokens or "up" not in tokens
+        return True
     if re.search(r"\b(do|does|did|can|could|is|are|was|were|has|have)\b", normalized):
         return False
     return True
@@ -148,6 +161,20 @@ def _missing_answer(question: str) -> str:
     return "The available notes do not specify that."
 
 
+def _starts_with_question_word(question: str) -> bool:
+    for word in re.findall(r"[a-z]+", question.lower()):
+        if word in QUESTION_WORDS:
+            return True
+        if word in AUXILIARY_WORDS:
+            return False
+    return False
+
+
+def _note_covers_question(question: str, note_text: str) -> bool:
+    asked = set(canonical_tokens(question)) - VECTOR_STOPWORDS
+    return asked <= set(canonical_tokens(note_text))
+
+
 def assess(question: str, notes: list[dict[str, Any]]) -> EvidenceAssessment:
     if not notes:
         return EvidenceAssessment(
@@ -187,6 +214,12 @@ def assess(question: str, notes: list[dict[str, Any]]) -> EvidenceAssessment:
         re.search(r"\b(do|does|did|can|could|is|are|was|were|has|have)\b", question.lower())
     )
     if yes_no_question:
+        if _starts_with_question_word(question) and _note_covers_question(question, best_text):
+            claim = " ".join(best_text.split())
+            return EvidenceAssessment(
+                answer=f"According to the notes, {claim[0].lower() + claim[1:]}",
+                support="full",
+            )
         lowered = best_text.lower()
         direct_yes = re.search(r"\b(yes|we do|we offer|we ship|available)\b", lowered)
         direct_no = re.search(r"\b(no|not available|do not|don't|only)\b", lowered)
