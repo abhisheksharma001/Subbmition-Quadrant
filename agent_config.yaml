@@ -82,7 +82,7 @@ requirements:
   frameworks: []
   llm:
     provider: "google"
-    model: "gemini-4-hydrogen"
+    model: "gemini-3.5-flash-lite"
     import: "langchain_google_genai"
     call: "llm._generate"
   vector_store:

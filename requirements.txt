@@ -1,7 +1,4 @@
 hidevs-eval>=0.1.9
 qdrant-client>=1.12,<2
-langchain-community>=0.3,<0.4
 langchain-google-genai>=2
-transformers>=4.45
-torch>=2.2
 pytest>=8

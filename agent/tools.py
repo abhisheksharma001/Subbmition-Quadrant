@@ -112,7 +112,9 @@ def _get_client() -> QdrantClient:
 
 
 def _recreate_collection(client: QdrantClient) -> None:
-    client.recreate_collection(
+    if client.collection_exists(COLLECTION_NAME):
+        client.delete_collection(COLLECTION_NAME)
+    client.create_collection(
         collection_name=COLLECTION_NAME,
         vectors_config=VectorParams(size=VECTOR_SIZE, distance=Distance.COSINE),
     )
@@ -157,18 +159,22 @@ def qdrant_search(text: str, limit: int = 1) -> list[dict[str, Any]]:
     if max_score < 0.2:
         return []
 
+    query_groups = topic_groups(canonical_tokens(text))
     score_cutoff = max_score * 0.5
     results: list[dict[str, Any]] = []
     for point in points:
         payload = point.payload or {}
         note_text = str(payload.get("text") or "").strip()
         score = float(getattr(point, "score", 0.0) or 0.0)
-        if note_text and score >= score_cutoff:
-            results.append(
-                {
-                    "id": str(payload.get("note_id") or point.id),
-                    "text": note_text,
-                    "score": score,
-                }
-            )
+        if not note_text or score < score_cutoff:
+            continue
+        if query_groups and not (query_groups & topic_groups(canonical_tokens(note_text))):
+            continue
+        results.append(
+            {
+                "id": str(payload.get("note_id") or point.id),
+                "text": note_text,
+                "score": score,
+            }
+        )
     return results

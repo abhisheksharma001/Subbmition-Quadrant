@@ -1,8 +1,14 @@
 import pytest
 
 import agent.my_agent as my_agent_module
+from agent import llm as llm_module
 from agent.my_agent import MyAgent
 from agent.tools import qdrant_search, qdrant_upsert
+
+
+@pytest.fixture(autouse=True)
+def disable_llm(monkeypatch):
+    monkeypatch.setattr(llm_module, "consult_llm", lambda prompt: None, raising=False)
 
 
 REFUND_NOTES = """d1: Refunds are available within 14 days of purchase on annual plans.
@@ -11,11 +17,6 @@ d3: Invoices are emailed on the first day of each month and can be downloaded fr
 d4: Support is open Monday to Friday, 9 am to 6 pm IST.
 d5: The Starter plan allows up to 5 team members.
 """
-
-
-@pytest.fixture(autouse=True)
-def disable_local_llm(monkeypatch):
-    monkeypatch.setattr(my_agent_module, "consult_llm", lambda prompt: None)
 
 
 def test_greeting_replies_direct_without_search(monkeypatch):

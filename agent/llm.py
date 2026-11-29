@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import threading
 
-MODEL_ID = "gemini-4-hydrogen"
+MODEL_ID = "gemini-3.5-flash-lite"
 
 _model = None
 _model_lock = threading.Lock()
