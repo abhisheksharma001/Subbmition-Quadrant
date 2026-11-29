@@ -10,7 +10,7 @@ from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
 COLLECTION_NAME = "smart_router_notes"
-VECTOR_SIZE = 384
+VECTOR_SIZE = 1024
 TOPIC_SYNONYMS = {
     "refund": {"refund", "return", "money", "back", "repayment"},
     "team": {"team", "member", "seat", "user", "starter"},
@@ -19,6 +19,12 @@ TOPIC_SYNONYMS = {
     "password": {"password", "reset", "forgot", "login"},
     "plan": {"plan", "annual", "monthly", "starter"},
     "shipping": {"ship", "shipping", "delivery", "deliver", "mars"},
+}
+VECTOR_STOPWORDS = {
+    "a", "about", "am", "an", "and", "are", "as", "at", "be", "by", "can", "do",
+    "does", "for", "from", "how", "i", "in", "is", "it", "me", "my", "of", "on",
+    "the", "to", "use", "what", "when", "where", "which", "who", "why", "with",
+    "you", "your",
 }
 
 _client: QdrantClient | None = None
@@ -74,9 +80,16 @@ def parse_notes(text: str) -> list[Note]:
 
 def _vector(text: str) -> list[float]:
     vector = [0.0] * VECTOR_SIZE
-    tokens = canonical_tokens(text)
-    features = list(tokens)
-    features.extend(f"{left}_{right}" for left, right in zip(tokens, tokens[1:]))
+    tokens = [token for token in canonical_tokens(text) if token not in VECTOR_STOPWORDS]
+    expanded = list(tokens)
+    for token in tokens:
+        for group, words in TOPIC_SYNONYMS.items():
+            if token in words:
+                expanded.append(group)
+                expanded.extend(words)
+                break
+    features = list(expanded)
+    features.extend(f"{left}_{right}" for left, right in zip(expanded, expanded[1:]))
     for feature in features:
         digest = hashlib.blake2b(feature.encode("utf-8"), digest_size=8).digest()
         vector[int.from_bytes(digest, "big") % VECTOR_SIZE] += 1.0
@@ -118,7 +131,7 @@ def qdrant_upsert(text: str) -> list[dict[str, str]]:
     return [{"id": note.note_id, "text": note.text} for note in notes]
 
 
-def qdrant_search(text: str, limit: int = 8) -> list[dict[str, Any]]:
+def qdrant_search(text: str, limit: int = 4) -> list[dict[str, Any]]:
     if not isinstance(text, str) or not text.strip():
         return []
 
@@ -129,16 +142,26 @@ def qdrant_search(text: str, limit: int = 8) -> list[dict[str, Any]]:
         limit=limit,
         with_payload=True,
     )
+    points = list(response.points)
+    max_score = max(
+        [float(getattr(point, "score", 0.0) or 0.0) for point in points],
+        default=0.0,
+    )
+    if max_score < 0.2:
+        return []
+
+    score_cutoff = max_score * 0.5
     results: list[dict[str, Any]] = []
-    for point in response.points:
+    for point in points:
         payload = point.payload or {}
         note_text = str(payload.get("text") or "").strip()
-        if note_text:
+        score = float(getattr(point, "score", 0.0) or 0.0)
+        if note_text and score >= score_cutoff:
             results.append(
                 {
                     "id": str(payload.get("note_id") or point.id),
                     "text": note_text,
-                    "score": float(getattr(point, "score", 0.0) or 0.0),
+                    "score": score,
                 }
             )
     return results

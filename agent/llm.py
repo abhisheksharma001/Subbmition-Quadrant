@@ -37,7 +37,9 @@ def consult_llm(prompt: str) -> str | None:
             if _model is None:
                 _model = _build_model()
             llm = _model
-        response = llm.invoke(prompt[:1200])
-        return getattr(response, "content", None) or str(response)
+        from langchain_core.messages import HumanMessage
+
+        result = llm._generate([HumanMessage(content=prompt[:1200])])
+        return result.generations[0][0].text
     except Exception:
         return None

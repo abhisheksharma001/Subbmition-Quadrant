@@ -84,7 +84,7 @@ requirements:
     provider: "other"
     model: "HuggingFaceTB/SmolLM2-135M-Instruct"
     import: "langchain_community.chat_models"
-    call: "llm.invoke"
+    call: "llm._generate"
   vector_store:
     name: "qdrant"
     import: "qdrant_client"
