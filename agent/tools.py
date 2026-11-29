@@ -131,7 +131,7 @@ def qdrant_upsert(text: str) -> list[dict[str, str]]:
     return [{"id": note.note_id, "text": note.text} for note in notes]
 
 
-def qdrant_search(text: str, limit: int = 4) -> list[dict[str, Any]]:
+def qdrant_search(text: str, limit: int = 1) -> list[dict[str, Any]]:
     if not isinstance(text, str) or not text.strip():
         return []
 
