@@ -1,32 +1,22 @@
 from __future__ import annotations
 
+import os
 import threading
 
-MODEL_ID = "HuggingFaceTB/SmolLM2-135M-Instruct"
-_MAX_NEW_TOKENS = 24
+MODEL_ID = "gemini-4-hydrogen"
 
 _model = None
 _model_lock = threading.Lock()
 
 
 def _build_model():
-    from langchain_community.chat_models import ChatHuggingFace
-    from langchain_community.llms import HuggingFacePipeline
-    from transformers import AutoModelForCausalLM, AutoTokenizer, pipeline
+    from langchain_google_genai import ChatGoogleGenerativeAI
 
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-    model = AutoModelForCausalLM.from_pretrained(MODEL_ID)
-    hf_pipeline = pipeline(
-        "text-generation",
-        model=model,
-        tokenizer=tokenizer,
-        max_new_tokens=_MAX_NEW_TOKENS,
-    )
-    hf_llm = HuggingFacePipeline(pipeline=hf_pipeline)
-    return ChatHuggingFace.model_construct(
-        llm=hf_llm,
-        model_id=MODEL_ID,
-        tokenizer=tokenizer,
+    return ChatGoogleGenerativeAI(
+        model=MODEL_ID,
+        google_api_key=os.getenv("GOOGLE_API_KEY"),
+        temperature=0.0,
+        max_output_tokens=24,
     )
 
 

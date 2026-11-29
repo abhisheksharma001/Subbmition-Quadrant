@@ -81,9 +81,9 @@ tools:
 requirements:
   frameworks: []
   llm:
-    provider: "other"
-    model: "HuggingFaceTB/SmolLM2-135M-Instruct"
-    import: "langchain_community.chat_models"
+    provider: "google"
+    model: "gemini-4-hydrogen"
+    import: "langchain_google_genai"
     call: "llm._generate"
   vector_store:
     name: "qdrant"

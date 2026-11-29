@@ -3,3 +3,9 @@
 .pytest_cache/
 __pycache__/
 *.pyc
+.env
+.agents/
+.claude/
+agent/skills/
+skills-lock.json
+

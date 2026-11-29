@@ -100,7 +100,14 @@ def _get_client() -> QdrantClient:
     global _client
     with _client_lock:
         if _client is None:
-            _client = QdrantClient(":memory:")
+            import os
+
+            url = os.getenv("QDRANT_URL")
+            api_key = os.getenv("QDRANT_API_KEY")
+            if url and api_key:
+                _client = QdrantClient(url=url, api_key=api_key)
+            else:
+                _client = QdrantClient(":memory:")
         return _client
 
 
